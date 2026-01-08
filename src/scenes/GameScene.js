@@ -15,8 +15,9 @@ export default class GameScene extends Phaser.Scene {
     this.startTime = 30 // seconds
     this.penaltySeconds = 2
     this.gridCols = 3
+    this.gridRows = 3
     this.cellRadius = 36
-    this.buttonsCount = Phaser.Math.Between(9, 12)
+    this.buttonsCount = 9 // 3x3 grid
   }
 
   preload() {
@@ -38,22 +39,34 @@ export default class GameScene extends Phaser.Scene {
     this.targetText = this.add.text(300, 12, `Бей ${this.target.name}!`, { font: '22px Arial', fill: '#000' })
     this.targetBox = this.add.circle(420, 24, 12, this.target.color)
 
-    // Grid setup (3 cols, rows depending on buttonsCount)
-    this.gridCols = 3
-    this.gridRows = Math.ceil(this.buttonsCount / this.gridCols)
+    // Grid setup (3x3 grid)
+    const cellPadding = 8
+    const cellSize = this.cellRadius * 2
+    const gridGraphics = this.add.graphics()
+    
+    // Draw cyan/turquoise background for the grid
+    const gridSpacing = 6 // gap between cells
+    const totalCellSize = cellSize + cellPadding * 2
+    const gridBackgroundWidth = this.gridCols * totalCellSize + (this.gridCols - 1) * gridSpacing
+    const gridBackgroundHeight = this.gridRows * totalCellSize + (this.gridRows - 1) * gridSpacing
+    const gridStartX = (800 - gridBackgroundWidth) / 2
+    const gridStartY = 120
+    
+    gridGraphics.fillStyle(0x00bcd4, 1) // Cyan/turquoise color
+    gridGraphics.fillRect(gridStartX, gridStartY, gridBackgroundWidth, gridBackgroundHeight)
+    
+    // Draw white cells with gaps and create grid cells positioned at their centers
+    gridGraphics.fillStyle(0xffffff, 1)
+    
     this.gridCells = []
-
-    const gridWidth = this.gridCols * (this.cellRadius * 2 + 10) - 10
-    const gridHeight = this.gridRows * (this.cellRadius * 2 + 10) - 10
-    const startX = (800 - gridWidth) / 2 + this.cellRadius
-    const startY = 120 + this.cellRadius
-
     for (let r = 0; r < this.gridRows; r++) {
       for (let c = 0; c < this.gridCols; c++) {
-        if (this.gridCells.length >= this.buttonsCount) break
-        const x = startX + c * (this.cellRadius * 2 + 10)
-        const y = startY + r * (this.cellRadius * 2 + 10)
-        this.gridCells.push({ x, y, occupied: false })
+        const cellX = gridStartX + c * (totalCellSize + gridSpacing)
+        const cellY = gridStartY + r * (totalCellSize + gridSpacing)
+        const cellCenterX = cellX + totalCellSize / 2
+        const cellCenterY = cellY + totalCellSize / 2
+        gridGraphics.fillRect(cellX, cellY, totalCellSize, totalCellSize)
+        this.gridCells.push({ x: cellCenterX, y: cellCenterY, occupied: false })
       }
     }
 
@@ -137,16 +150,6 @@ export default class GameScene extends Phaser.Scene {
     g.data.set('colorKey', colorObj.key)
     g.data.set('colorName', colorObj.name)
     g.data.set('cell', cell)
-
-    // floating tween
-    this.tweens.add({
-      targets: g,
-      y: `-=${6}`,
-      ease: 'Sine.easeInOut',
-      duration: 700,
-      yoyo: true,
-      repeat: -1
-    })
 
     this.activeButtons.add(g)
 
